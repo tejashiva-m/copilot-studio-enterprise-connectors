@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Validate connector + flow JSON
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          for path in sorted(pathlib.Path("connectors").glob("*.json")) + \
+                      sorted(pathlib.Path("flows").glob("*.json")):
+              data = json.loads(path.read_text())
+              print(f"OK {path}")
+              if path.parent.name == "connectors":
+                  assert data["swagger"] == "2.0", path
+                  assert data["paths"], path
+          PY
+
+      - name: Run tests
+        run: pytest -q
